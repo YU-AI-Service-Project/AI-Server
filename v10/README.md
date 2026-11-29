@@ -101,7 +101,8 @@ Spring Boot가 AI에 보내는 요청 형식(`daegu-eta-v9-events-37`)은 **바�
    docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
    curl http://127.0.0.1:8000/health/ready     # modelVersion이 wattup-eta-v10-… 이면 정상
    ```
-5. 기존 v9 AI 서버를 쓰고 있었다면 끈 뒤 위 서버로 바꿉니다. 주소·포트·토큰은 같습니다.
+5. 기존 v9 AI 서버(루트의 `api_server.py`)가 8000번 포트를 쓰고 있다면 **먼저 끈 뒤** 4번을 실행합니다. 두 서버가 같은 포트를 쓰므로 동시에 켤 수 없습니다. 주소·포트·토큰은 같아서 백엔드 설정은 바꾸지 않아도 됩니다.
+6. MySQL이 `127.0.0.1`에서만 접속을 받으면 trainer 컨테이너가 DB에 닿지 못합니다. `deploy/.env.example`의 안내대로 접속 허용 주소를 추가하거나, Linux에서는 trainer를 `network_mode: host`로 실행하세요.
 
 Docker 없이 실행할 때는 두 프로그램을 각각 항상 켜두면 됩니다. Linux는 systemd, Windows는 작업 스케줄러에 "시작 시 실행"으로 등록하세요.
 ```bash
