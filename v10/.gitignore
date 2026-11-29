@@ -1,0 +1,7 @@
+deploy/.env
+wattup-home/exports/
+wattup-home/replay/
+wattup-home/events/
+wattup-home/candidates/
+wattup-home/logs/
+__pycache__/

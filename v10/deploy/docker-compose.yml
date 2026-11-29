@@ -1,0 +1,34 @@
+# Runs next to the existing Spring Boot backend and MySQL on the team server.
+#   docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
+services:
+  ai:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    command: uvicorn wattup_ml.api_server:app --host 0.0.0.0 --port 8000
+    environment:
+      WATTUP_MODEL_REGISTRY: /data/registry
+      WATTUP_INTERNAL_API_KEY: ${WATTUP_INTERNAL_API_KEY}
+    volumes: [ "../wattup-home:/data" ]
+    ports: [ "127.0.0.1:8000:8000" ]        # Spring Boot calls http://127.0.0.1:8000 on the same server
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3)"]
+      interval: 60s
+      retries: 3
+
+  trainer:
+    build: { context: .., dockerfile: deploy/Dockerfile }
+    command: python -m wattup_ml schedule
+    environment:
+      WATTUP_HOME: /data
+      WATTUP_EXPORT_DB_URL: ${WATTUP_EXPORT_DB_URL}
+      WATTUP_KECO_REGION: ${WATTUP_KECO_REGION}
+      WATTUP_EXPORT_DAYS: ${WATTUP_EXPORT_DAYS:-35}
+      WATTUP_AI_ADMIN_URL: http://ai:8000/internal/admin/reload
+      WATTUP_AI_HEALTH_URL: http://ai:8000/health/ready
+      WATTUP_INTERNAL_API_KEY: ${WATTUP_INTERNAL_API_KEY}
+      WATTUP_ALERT_WEBHOOK: ${WATTUP_ALERT_WEBHOOK:-}
+      WATTUP_ALLOW_BOOTSTRAP: ${WATTUP_ALLOW_BOOTSTRAP:-0}
+    volumes: [ "../wattup-home:/data" ]
+    extra_hosts: [ "host.docker.internal:host-gateway" ]
+    restart: unless-stopped
+    depends_on: [ ai ]

@@ -1,0 +1,2 @@
+{"action": "promote", "version": "wattup-eta-v9-20261126", "previous": null, "reason": "v10 이전 운영 모델", "at": "2026-11-26T00:00:00+00:00"}
+{"action": "promote", "version": "wattup-eta-v10-202611291115", "previous": "wattup-eta-v9-20261126", "reason": "retrain gate passed (bootstrap, 품질 조건 전부 통과)", "at": "2026-11-29T02:16:18+00:00"}
