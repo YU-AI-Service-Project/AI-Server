@@ -1,0 +1,254 @@
+{
+  "version": "wattup-eta-v10-202611291115",
+  "splits": {
+    "train": [
+      "2026-11-12",
+      "2026-11-16"
+    ],
+    "tune": [
+      "2026-11-16",
+      "2026-11-17"
+    ],
+    "calibrate": [
+      "2026-11-17",
+      "2026-11-18"
+    ],
+    "test": [
+      "2026-11-18",
+      "2026-11-20"
+    ],
+    "mode": "bootstrap"
+  },
+  "candidates": {
+    "base": {
+      "tune_brier": {
+        "all": 0.01981896550314611,
+        "now0": 0.09289136018152024,
+        "now1": 0.03413770318224782,
+        "now2plus": 0.001773469650317542,
+        "every_profile": 0.020450665930780695
+      },
+      "best_iteration": 411,
+      "relative_to_lookup": 0.8388070248165808
+    },
+    "priors": {
+      "tune_brier": {
+        "all": 0.019393726687642335,
+        "now0": 0.09214137632109787,
+        "now1": 0.033127651508809,
+        "now2plus": 0.0017448132533144907,
+        "every_profile": 0.0200156640999463
+      },
+      "best_iteration": 440,
+      "relative_to_lookup": 0.8212050068103882
+    },
+    "priors_nodow": {
+      "tune_brier": {
+        "all": 0.019406537112469195,
+        "now0": 0.09254440036986421,
+        "now1": 0.033076358620282846,
+        "now2plus": 0.0017465911802474247,
+        "every_profile": 0.020024540846679154
+      },
+      "best_iteration": 346,
+      "relative_to_lookup": 0.8218872238387419
+    }
+  },
+  "winner": "priors",
+  "tune_lookup": {
+    "all": 0.023244388089600755,
+    "now0": 0.13580450847716566,
+    "now1": 0.034842258164157126,
+    "now2plus": 0.0017962295210048095,
+    "every_profile": 0.02314113739024457
+  },
+  "test_rows": {
+    "all": 1503687,
+    "now0": 102974,
+    "now1": 515895,
+    "now2plus": 884818,
+    "every_profile": 3119815
+  },
+  "test_positive_rate": {
+    "all": 0.9314272185634377,
+    "now0": 0.19686522811583507,
+    "now1": 0.9638996307388131,
+    "now2plus": 0.997981505801193,
+    "every_profile": 0.9280569520949159
+  },
+  "test": {
+    "lookup": {
+      "brier": {
+        "all": 0.022589903018476097,
+        "now0": 0.14130550806538192,
+        "now1": 0.034197652249184106,
+        "now2plus": 0.002006008360505545,
+        "every_profile": 0.02265634824434447
+      },
+      "brier_heldout_stations": {
+        "all": 0.018826616168961578,
+        "now0": 0.12617866829990315,
+        "now1": 0.031002154414514052,
+        "now2plus": 0.0012365245448617368,
+        "every_profile": 0.018477213356752103
+      },
+      "mean_prediction_all": 0.9312290920080973,
+      "ap_soon_free_now0": 0.36251838672985237,
+      "ap_loss_now1": 0.06840913810522731
+    },
+    "candidate": {
+      "brier": {
+        "all": 0.018778073282026814,
+        "now0": 0.09503078127918382,
+        "now1": 0.03244580724611725,
+        "now2plus": 0.001934878447943787,
+        "every_profile": 0.019652137721440376
+      },
+      "brier_heldout_stations": {
+        "all": 0.015445238459422693,
+        "now0": 0.08296254544291763,
+        "now1": 0.02965221253299411,
+        "now2plus": 0.0011994849084511407,
+        "every_profile": 0.016084997943212262
+      },
+      "mean_prediction_all": 0.9331759749524706,
+      "ap_soon_free_now0": 0.7002328322915738,
+      "ap_loss_now1": 0.15330781074350244
+    },
+    "production": {
+      "brier": {
+        "all": 0.019308789611725687,
+        "now0": 0.0988398201358035,
+        "now1": 0.03315964290012282,
+        "now2plus": 0.0019772996393200367,
+        "every_profile": 0.020195075770786962
+      },
+      "brier_heldout_stations": {
+        "all": 0.01586657404726877,
+        "now0": 0.08725028633794507,
+        "now1": 0.03002940359249399,
+        "now2plus": 0.0012218487919514601,
+        "every_profile": 0.016553402905956204
+      },
+      "mean_prediction_all": 0.9335682225523129,
+      "ap_soon_free_now0": 0.6763050458494715,
+      "ap_loss_now1": 0.12252142660571273
+    }
+  },
+  "candidate_minus_production": {
+    "all": {
+      "diff": -0.0005307163296988671,
+      "ci95": [
+        -0.0007108730728225838,
+        -0.0003835547136164572
+      ],
+      "relative": -0.027485737861920562
+    },
+    "now0": {
+      "diff": -0.003809038856619675,
+      "ci95": [
+        -0.005998399984195527,
+        -0.0019073418892382697
+      ],
+      "relative": -0.03853749279780303
+    },
+    "now1": {
+      "diff": -0.0007138356540055687,
+      "ci95": [
+        -0.000935479350775352,
+        -0.0005120356423654956
+      ],
+      "relative": -0.021527241899306604
+    },
+    "now2plus": {
+      "diff": -4.242119137624983e-05,
+      "ci95": [
+        -5.583337080234904e-05,
+        -2.9255766389082032e-05
+      ],
+      "relative": -0.02145410363339662
+    }
+  },
+  "candidate_minus_lookup": {
+    "all": {
+      "diff": -0.0038118297364492654,
+      "ci95": [
+        -0.004241250923290439,
+        -0.003403561501063959
+      ],
+      "relative": -0.16874042059107572
+    },
+    "now0": {
+      "diff": -0.046274726786198025,
+      "ci95": [
+        -0.050840191627292405,
+        -0.0419505669278529
+      ],
+      "relative": -0.3274799929581427
+    },
+    "now1": {
+      "diff": -0.0017518450030668527,
+      "ci95": [
+        -0.0020870742742297764,
+        -0.0014221347796660496
+      ],
+      "relative": -0.051227054720069234
+    },
+    "now2plus": {
+      "diff": -7.112991256175825e-05,
+      "ci95": [
+        -0.00010128836620354966,
+        -4.3002326650174844e-05
+      ],
+      "relative": -0.03545843275739508
+    }
+  },
+  "decision_layer": {
+    "currently_available_false_go": 0.014571150549755774,
+    "candidate": {
+      "caution_threshold": 0.9424645488527009,
+      "caution_share_of_available": 0.0679675279661144,
+      "caution_catches_losses": 0.5732974032337089,
+      "false_go_after_caution": 0.006670956178045362,
+      "soon_free_threshold": 0.30105189209214056,
+      "soon_free_flagged": 21994,
+      "soon_free_precision": 0.6259434391197599,
+      "soon_free_recall": 0.6791140489344909
+    },
+    "production": {
+      "caution_threshold": 0.9419247346346976,
+      "caution_share_of_available": 0.07652102893312192,
+      "caution_catches_losses": 0.5416952474277315,
+      "false_go_after_caution": 0.007231380200985016,
+      "soon_free_threshold": 0.2932151471652375,
+      "soon_free_flagged": 22578,
+      "soon_free_precision": 0.6102400566923554,
+      "soon_free_recall": 0.6796566692975533
+    }
+  },
+  "gate": {
+    "checks": {
+      "enough_test_rows": true,
+      "beats_lookup_baseline": true,
+      "overall_better_than_production": true,
+      "now0_not_worse": true,
+      "now1_not_worse": true,
+      "calibrated": true,
+      "standard_history": false
+    },
+    "passed_quality": true,
+    "mode": "bootstrap",
+    "promote": false,
+    "note": "bootstrap mode (<16 complete days): passes quality but needs --allow-bootstrap"
+  },
+  "live_quality": {
+    "available": false,
+    "note": "첫 학습은 수집 원본(ev_data_1119.zip) 기준이라 실서비스 예측 표본이 없음. 팀 서버에서 품질 표본 저장을 켜면 다음 재학습부터 기록됨."
+  },
+  "smoke_test": {
+    "modelVersion": "wattup-eta-v10-202611291115",
+    "featureVersion": "daegu-eta-v9-events-37"
+  },
+  "decision": "promote",
+  "source": "ev_data_1119.zip (MySQL 내보내기 검증본과 동일)"
+}

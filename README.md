@@ -9,6 +9,7 @@
 | DB와 Spring Boot 연동 | [연동 가이드](docs/backend-db-integration.md) |
 | 학습 및 평가 근거 | [모델 평가](docs/model-evaluation.md), [재학습](training/README.md) |
 | 프론트 정렬 함수 | [rank_candidates.mjs](rank_candidates.mjs) |
+| **v10 모델과 자동 수집·재학습 파이프라인** | [v10/README.md](v10/README.md) — 요청 형식은 v9과 같음 |
 
 ## 실행
 
