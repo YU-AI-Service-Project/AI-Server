@@ -6,6 +6,8 @@
   python -m wattup_ml watchdog          # collection + AI health, alerts (every 10 minutes)
   python -m wattup_ml rollback          # CURRENT -> previously promoted model, then reload
   python -m wattup_ml schedule          # run all of the above on the Korea-time schedule, forever
+  python -m wattup_ml kepco --kepco-zips a.zip b.zip --kepco-master stations.csv
+                                        # 한전 충전 이력 -> kepco/kepco_history.json (retrain이 자동 사용)
 
 Environment: WATTUP_HOME, WATTUP_EXPORT_DB_URL, WATTUP_KECO_REGION, WATTUP_EXPORT_DAYS,
 WATTUP_AI_ADMIN_URL, WATTUP_AI_HEALTH_URL, WATTUP_INTERNAL_API_KEY, WATTUP_ALERT_WEBHOOK,
@@ -30,7 +32,7 @@ def now():
 
 
 def paths():
-    p = {k: HOME / k for k in ("exports", "replay", "events", "candidates", "registry", "reports", "logs")}
+    p = {k: HOME / k for k in ("exports", "replay", "events", "candidates", "registry", "reports", "logs", "kepco")}
     for v in p.values():
         v.mkdir(parents=True, exist_ok=True)
     return p
@@ -109,7 +111,9 @@ def cmd_retrain(p, zip_path=None):
     zip_path = zip_path or export(p)
     rebuild(zip_path, p)
     cand = p["candidates"] / f"{now():%Y%m%d_%H%M}"
-    report = retrain(p["replay"], p["events"], cand, reg.current_dir())
+    kepco_file = p["kepco"] / "kepco_history.json"
+    report = retrain(p["replay"], p["events"], cand, reg.current_dir(),
+                     kepco_file=kepco_file if kepco_file.exists() else None)
     replay = Replay(p["replay"], p["events"])
     report["live_quality"] = live_quality(replay, zip_path)
     write_smoke_request(replay, cand)
@@ -160,6 +164,25 @@ def cmd_refresh_priors(p):
     smoke_test(tmp)
     reg.add(tmp, version)
     return promote(reg, version, "daily station prior refresh")
+
+
+def cmd_kepco(p, zips, master, zip_path=None):
+    """한전 충전 이력에서 장기 이용 패턴을 만든다. 공단 충전기 목록은 최신 수집 zip에서 읽는다."""
+    import csv
+    import io
+    import zipfile
+    from wattup_ml.kepco import build_from_files
+    if not zips or not master:
+        raise SystemExit("--kepco-zips 와 --kepco-master 가 필요합니다")
+    source = zip_path or max(p["exports"].glob("ev_data_*.zip"), default=None)
+    if source is None:
+        raise SystemExit("공단 충전기 목록이 든 수집 zip이 없습니다(--zip 또는 exports/)")
+    with zipfile.ZipFile(source) as z:
+        name = next(n for n in z.namelist() if n.endswith("charger.csv"))
+        rows = list(csv.DictReader(io.TextIOWrapper(z.open(name), "utf-8-sig")))
+    doc = build_from_files(zips, master, rows, p["kepco"] / "kepco_history.json")
+    print("KEPCO", json.dumps(doc["audit"], ensure_ascii=False), flush=True)
+    return doc
 
 
 def cmd_watchdog():
@@ -226,8 +249,11 @@ def safe(name, fn, alert):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["export", "retrain", "refresh-priors", "watchdog", "rollback", "schedule"])
+    ap.add_argument("command", choices=["export", "retrain", "refresh-priors", "watchdog", "rollback", "schedule",
+                                        "kepco"])
     ap.add_argument("--zip", type=Path, help="retrain from an existing export instead of MySQL")
+    ap.add_argument("--kepco-zips", type=Path, nargs="+", help="한전 충전량 zip/csv 파일들")
+    ap.add_argument("--kepco-master", type=Path, help="한전 충전소 목록 csv(충전소 아이디, 충전소명, 충전소주소)")
     a = ap.parse_args()
     p = paths()
     if a.command == "export":
@@ -240,6 +266,8 @@ def main():
         cmd_watchdog()
     elif a.command == "rollback":
         cmd_rollback(p)
+    elif a.command == "kepco":
+        cmd_kepco(p, a.kepco_zips, a.kepco_master, a.zip)
     else:
         cmd_schedule(p)
 
