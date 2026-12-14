@@ -12,6 +12,8 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 
+from wattup_ml.kepco import KEPCO_NAMES, KepcoHistory
+
 KST = timezone(timedelta(hours=9))
 COUNT_FIELDS = ("totalCount", "availableCount", "chargingCount", "otherCount", "unknownCount")
 
@@ -83,6 +85,8 @@ class ArrivalPredictor:
             doc = json.loads((root / self.card["priors_file"]).read_text(encoding="utf-8"))
             self.prior_names = doc["names"]
             self.priors = doc["profiles"]
+        # v11 cards: 한전 장기 이력 특징(대구 수요 곡선·한전 충전소 패턴)을 모델과 함께 배포
+        self.kepco = KepcoHistory.load(root / self.card["kepco_file"]) if self.card.get("kepco_file") else None
         self.columns = self.card["features"][:-1]
 
     def version(self):
@@ -108,6 +112,13 @@ class ArrivalPredictor:
         block = observed.astimezone(KST).hour // 4
         row = table["stations"].get(key, table["fallback"])[block]
         return dict(zip(self.prior_names, row))
+
+    def kepco_values(self, station, profile, observed, horizon_minutes):
+        if self.kepco is None:
+            return {}
+        anchor = np.datetime64(observed.astimezone(KST).replace(tzinfo=None), "m")
+        row = self.kepco.values([station], [profile], np.array([anchor]), np.array([horizon_minutes]))[0]
+        return dict(zip(KEPCO_NAMES, row.tolist()))
 
     def predict_batch(self, request):
         if request.get("featureVersion") != self.card["feature_version"]:
@@ -139,13 +150,17 @@ class ArrivalPredictor:
                 entry["status"] = str(err)
                 continue
             entry.update(timing)
-            row = [values[name] for name in self.columns]
+
+            def row_for(horizon):
+                v = values | self.kepco_values(station, item["profile"], observed, horizon)
+                return [v[name] for name in self.columns]
+
             lo = len(matrix)
-            matrix.append([*row, lower]); current.append(values["availableCount"] >= 1)
+            matrix.append([*row_for(lower), lower]); current.append(values["availableCount"] >= 1)
             hi = lo
             if upper != lower:
                 hi = len(matrix)
-                matrix.append([*row, upper]); current.append(values["availableCount"] >= 1)
+                matrix.append([*row_for(upper), upper]); current.append(values["availableCount"] >= 1)
             scores.append((entry, lo, hi, fraction))
         if matrix:
             x = np.asarray(matrix, dtype=np.float32)

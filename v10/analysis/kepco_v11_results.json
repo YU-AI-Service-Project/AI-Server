@@ -1,0 +1,98 @@
+{
+ "kepco_data": {
+  "rows_unique": 687167,
+  "period": [
+   "2022-12-31 08:52:24",
+   "2026-09-30 23:38:46"
+  ],
+  "matching": {
+   "unmatched": 138,
+   "id": 272,
+   "keco_name_or_address": 4
+  },
+  "sessions_matched_share": 0.7235708350371889,
+  "keco_kepco_stations": 166,
+  "stations_with_history": 165
+ },
+ "curves_mean_occupancy": {
+  "ALL": 0.1084,
+  "AC_SLOW": 0.1583,
+  "DC_COMBO": 0.0387
+ },
+ "selection_on_tune_day": {
+  "base": 0.83881,
+  "priors": 0.82121,
+  "priors_nodow": 0.82189,
+  "priors_kepco": 0.82143,
+  "priors_nodow_kepco": 0.82131
+ },
+ "selected_variant": "priors",
+ "forced_kepco_variant_test": {
+  "brier": {
+   "candidate": {
+    "all": 0.018758,
+    "now0": 0.094807,
+    "now1": 0.032433,
+    "now2plus": 0.001934,
+    "every_profile": 0.019631
+   },
+   "production": {
+    "all": 0.018778,
+    "now0": 0.095031,
+    "now1": 0.032446,
+    "now2plus": 0.001935,
+    "every_profile": 0.019652
+   }
+  },
+  "candidate_minus_v10": {
+   "all": {
+    "diff": -2.01e-05,
+    "ci95": [
+     -5.15e-05,
+     1.11e-05
+    ],
+    "relative": -0.00107
+   },
+   "now0": {
+    "diff": -0.0002238,
+    "ci95": [
+     -0.0006272,
+     6.77e-05
+    ],
+    "relative": -0.00236
+   },
+   "now1": {
+    "diff": -1.31e-05,
+    "ci95": [
+     -6.97e-05,
+     3.57e-05
+    ],
+    "relative": -0.0004
+   },
+   "now2plus": {
+    "diff": -5e-07,
+    "ci95": [
+     -2.5e-06,
+     1.2e-06
+    ],
+    "relative": -0.00024
+   }
+  },
+  "gate": {
+   "checks": {
+    "enough_test_rows": true,
+    "beats_lookup_baseline": true,
+    "overall_better_than_production": false,
+    "now0_not_worse": true,
+    "now1_not_worse": true,
+    "calibrated": true,
+    "standard_history": false
+   },
+   "passed_quality": false,
+   "mode": "bootstrap",
+   "promote": false,
+   "note": "bootstrap mode (<16 complete days): passes quality but needs --allow-bootstrap"
+  }
+ },
+ "decision": "keep v10 in production; KEPCO features stay in the pipeline and are re-tested on every retrain"
+}

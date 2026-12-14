@@ -12,6 +12,7 @@ from sklearn.metrics import average_precision_score
 from wattup_ml.dataset import (INPUT, IX, PROFILE_NAMES, PROFILE, TICK, STATION, STEP, CURRENT, LABEL, SEED,
                                Replay, brier)
 from wattup_ml.priors import PRIOR_NAMES, Priors
+from wattup_ml.kepco import KEPCO_NAMES, KepcoHistory
 from wattup_ml.predictor import calibrated
 
 FEATURE_VERSION = "daegu-eta-v9-events-37"       # unchanged request contract with Spring Boot
@@ -19,6 +20,9 @@ PARAMS = dict(objective="binary", learning_rate=.04, num_leaves=23, min_data_in_
               seed=SEED, num_threads=2, deterministic=True, force_col_wise=True, verbosity=-1, max_bin=127)
 NO_DOW = [n for n in INPUT if n not in ("dowSin", "dowCos")]
 VARIANTS = {"base": INPUT, "priors": INPUT + PRIOR_NAMES, "priors_nodow": NO_DOW + PRIOR_NAMES}
+# 한전 장기 이력이 있을 때만 추가로 시험하는 후보
+KEPCO_VARIANTS = {"priors_kepco": INPUT + PRIOR_NAMES + KEPCO_NAMES,
+                  "priors_nodow_kepco": NO_DOW + PRIOR_NAMES + KEPCO_NAMES}
 # Promotion gate on the test days (ALL profile, station-cluster bootstrap 95% intervals)
 GATE = {"overall_must_improve": True, "now0_max_worsening": .002, "now1_max_worsening": .0005,
         "max_calibration_gap": .01, "min_test_rows": 50000}
@@ -30,8 +34,8 @@ def log(*a):
 
 
 class Design:
-    def __init__(self, replay, priors):
-        self.replay, self.priors = replay, priors
+    def __init__(self, replay, priors, kepco=None):
+        self.replay, self.priors, self.kepco = replay, priors, kepco
         self.cache = {}
 
     def matrix(self, rows, columns, prior_mode, train_end=None):
@@ -43,6 +47,17 @@ class Design:
                 self.cache[key] = self.priors.for_rows(rows, prior_mode, train_end)
             pv = self.cache[key]
             cols.update({n: pv[:, i] for i, n in enumerate(PRIOR_NAMES)})
+        if any(c in KEPCO_NAMES for c in columns):
+            key = (id(rows), "kepco")
+            if key not in self.cache:
+                ids = np.empty(len(rows), object); prof = np.empty(len(rows), object)
+                for p, name in enumerate(PROFILE_NAMES):
+                    m = rows[:, PROFILE] == p
+                    ids[m] = self.replay.stations[p][rows[m, STATION]]
+                    prof[m] = name
+                self.cache[key] = self.kepco.values(ids, prof, self.replay.clock[rows[:, TICK]], 5 * rows[:, STEP])
+            kv = self.cache[key]
+            cols.update({n: kv[:, i] for i, n in enumerate(KEPCO_NAMES)})
         h = (5 * rows[:, STEP]).astype(np.float32)
         return np.column_stack([cols[c] for c in columns] + [h]).astype(np.float32)
 
@@ -99,23 +114,28 @@ class Scorer:
 
     def __init__(self, model_dir):
         model_dir = Path(model_dir)
+        self.dir = model_dir
         self.card = json.loads((model_dir / "model_card.json").read_text(encoding="utf-8"))
         self.model = lgb.Booster(model_file=str(model_dir / self.card["model_file"]))
         self.columns = self.card["features"][:-1]
 
     def __call__(self, design, rows, cutoff):
+        if self.card.get("kepco_file") and any(c in KEPCO_NAMES for c in self.columns):
+            design = Design(design.replay, design.priors, KepcoHistory.load(self.dir / self.card["kepco_file"]))
         x = design.matrix(rows, self.columns, cutoff)
         raw = self.model.predict(x, raw_score=True, num_threads=2)
         return calibrated(raw, 5 * rows[:, STEP], rows[:, CURRENT], self.card["calibrators"])
 
 
-def retrain(replay_dir, event_dir, out_dir, production_dir=None, per_step=25000):
+def retrain(replay_dir, event_dir, out_dir, production_dir=None, per_step=25000, kepco_file=None):
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     replay = Replay(replay_dir, event_dir)
     splits = replay.auto_splits()
     log("splits", splits.as_dict())
     priors = Priors(replay)
-    design = Design(replay, priors)
+    kepco = KepcoHistory.load(kepco_file) if kepco_file else None
+    design = Design(replay, priors, kepco)
+    variants = VARIANTS | (KEPCO_VARIANTS if kepco else {})
     rng = np.random.default_rng(SEED)
     train, w = replay.pairs(splits.train, True, every_5min=True, per_step=per_step, rng=rng)
     tune, _ = replay.pairs(splits.tune, True)
@@ -127,7 +147,7 @@ def retrain(replay_dir, event_dir, out_dir, production_dir=None, per_step=25000)
 
     tune_cut = str(splits.tune[0]); calib_cut = str(splits.calibrate[0]); test_cut = str(splits.test[0])
     candidates, models = {}, {}
-    for name, cols in VARIANTS.items():
+    for name, cols in variants.items():
         xt = design.matrix(train, cols, "lodo", train_end=tune_cut)
         xv = design.matrix(tune, cols, tune_cut)
         ds = lgb.Dataset(xt, train[:, LABEL], weight=w / w.mean(), feature_name=cols + ["horizonMinutes"])
@@ -143,14 +163,19 @@ def retrain(replay_dir, event_dir, out_dir, production_dir=None, per_step=25000)
     model, cols = models[winner]
     cal = fit_calibrators(model.predict(design.matrix(calib, cols, calib_cut), raw_score=True, num_threads=2), calib)
 
-    version = "wattup-eta-v10-" + datetime.now(KST).strftime("%Y%m%d%H%M")
+    uses_kepco = any(c in KEPCO_NAMES for c in cols)
+    version = ("wattup-eta-v11-" if uses_kepco else "wattup-eta-v10-") + datetime.now(KST).strftime("%Y%m%d%H%M")
     model.save_model(str(out_dir / "model.txt"))
     priors.export(out_dir / "station_priors.json")          # deployment: all collected days
+    extra = {}
+    if uses_kepco:
+        (out_dir / "kepco_history.json").write_text(json.dumps(kepco.doc, ensure_ascii=False), encoding="utf-8")
+        extra = {"kepco_file": "kepco_history.json", "kepco_period": kepco.doc.get("period")}
     card = {"model_version": version, "model_file": "model.txt", "features": cols + ["horizonMinutes"],
             "input_features": INPUT, "feature_version": FEATURE_VERSION, "priors_file": "station_priors.json",
             "profiles": {p: i for i, p in enumerate(PROFILE_NAMES)}, "max_state_age_seconds": 450,
             "calibrators": cal, "variant": winner, "trained_through": test_cut,
-            "data_sha256": replay.audit.get("source_zip_sha256"), "production_ready": False}
+            "data_sha256": replay.audit.get("source_zip_sha256"), "production_ready": False, **extra}
     (out_dir / "model_card.json").write_text(json.dumps(card, indent=2), encoding="utf-8")
 
     # ------------------------------------------------ single pass on the newest days
